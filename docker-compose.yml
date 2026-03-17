@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+
+  #PostgreSQL Database
+  postgres:
+    image: postgres:15-alphine
+    container_name: doctor_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: hospital_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # FastAPI Application
+  app:
+    build:
+      container_name: doctor_app
+      ports:
+       - "8000:8000"
+      env_file:
+       - .env
+      environment:
+        DATABASE_URL: postgresql+asyncpg://postgres:admin123@postgres:5432/hospital_db
+        SYNC_DATABASE_URL: postgresql://postgres:admin123@postgres:5432/hospital_db
+      depends_on:
+        postgres:
+          condition: service_healthy
+        volumes:
+          - ./static:/app/static
+        command: >
+          sh -c "alembic upgrade head &&
+                 python seed.py &&
+                 uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  postgres_data:
