@@ -1,4 +1,4 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
 
@@ -7,6 +7,11 @@ class Settings(BaseSettings):
     All application settings loaded from .env file.
     pydantic-settings automatically reads from .env
     """
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        case_sensitive=False,
+    )
 
     # App
     app_name: str = "Doctor Appointment System"
@@ -32,10 +37,6 @@ class Settings(BaseSettings):
     
     # API
     api_prefix: str = "/api/v1"
-
-    class Config:
-        env_file = ".env"
-        case_sensitive = False
 
 @lru_cache()          
 def get_settings() -> Settings:

@@ -1,5 +1,6 @@
 import asyncio
 from datetime import date, time, timedelta
+from sqlalchemy import select
 from app.db.session import AsyncSessionLocal
 from app.models.doctor import Doctor
 from app.models.slot import Slot, SlotStatus
@@ -7,6 +8,12 @@ from app.models.slot import Slot, SlotStatus
 
 async def seed():
     async with AsyncSessionLocal() as db:
+        # ── Idempotency guard ────────────────────────────────────────────────
+        existing = await db.execute(select(Doctor).limit(1))
+        if existing.scalar_one_or_none():
+            print("[SKIP] Database already seeded - skipping.")
+            return
+
 
         # ── Create Doctors ──────────────────────────────────────────────────
         doctors = [
@@ -39,7 +46,7 @@ async def seed():
 
         db.add_all(slots)
         await db.commit()
-        print(f"✅ Seeded {len(doctors)} doctors and {len(slots)} slots!")
+        print(f"[OK] Seeded {len(doctors)} doctors and {len(slots)} slots!")
 
 
 if __name__ == "__main__":
